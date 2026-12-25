@@ -37,6 +37,9 @@ pyinstaller ^
     --hidden-import ui.theme ^
     --hidden-import pythonosc ^
     --hidden-import mido ^
+    --hidden-import pygame ^
+    --hidden-import core.joystick_engine ^
+    --hidden-import core.joystick_profiles ^
     --exclude-module PySide6.QtMultimedia ^
     --exclude-module PySide6.QtMultimediaWidgets ^
     --exclude-module PySide6.QtOpenGL ^

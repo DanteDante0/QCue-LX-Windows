@@ -9,7 +9,7 @@ It keeps the exact same `.cueshow` v1.0 project format so shows move seamlessly 
 ### Desktop App
 ![QCue LX Desktop App](screenshots/qcue-lx-desktop.jpg)
 
-### Web Remote (Draggable Cards & Cue List)
+### Web Remote (Transport, Cue List, Cards & Joystick)
 ![QCue LX Web Remote](screenshots/qcue-lx-web-remote.png)
 
 ## What's Included
@@ -18,13 +18,19 @@ It keeps the exact same `.cueshow` v1.0 project format so shows move seamlessly 
   - **29 bundled fixture profiles** (`fixtures/profiles.json`) covering LED pars, bars, bi-color panels, blinders, strobes, hazers, and moving heads (wash/spot/beam), plus custom profile creation/editing.
   - Smart **auto-addressing** (`_find_next_free_dmx`), **batch patching** (`×1`–`×64`), `75px` universe/quantity spinboxes, and `Enter` in **Fixture Label** triggers **`+ Add Fixture`**.
   - HSV color wheel with **21-slot persistent favorite colors**, dimmer/RGBWAUV/extra sliders, and **2D Stage Pad** with editable 16-bit Pan/Tilt spinboxes, persistent **`Home`** button, and **`Invert H` / `Invert V`** toggles.
-  - **`Update Cue`** | **`+ Chase Step`** / **`● Record Cue`** controls and clean stale-override clearing on cue triggers.
+  - **`Update Cue`** | **`+ Chase Step`** / **`● Record Cue`** controls with clean stale-override clearing on cue triggers, plus the wrapped **`Match Color`** toggle next to **`● Record Cue`** (ON by default — mirrors the color wheel onto recorded Light Cues' cuelist row color, and Cards inherit their linked cue's `row_color`).
+  - Searchable fixture profile picker with **`── Recently Used ──`** sorting and **`Save as New Profile`** inside the Profile Editor.
+- **Followspot / Joystick Control (`core/joystick_engine.py`, `ui/joystick_panel.py`)**:
+  - Multi-controller USB/Bluetooth gamepad support via `pygame-ce` (SDL2) with 40 Hz eased kinematics, relative/absolute XY control, deadzone/curve/smoothing, Fine (`0.25x`) & Boost (`2x`) speed modifiers, Park, Home, and momentary/toggle **Hot Strobe** with automatic restore.
+  - Per-cue **`Joystick`** arm toggle (plus delayed disarm on off-cue fades) vs. sticky **Manual Override** lock, with live status pill in the status bar (`● Spot Armed (Cue)` / `● OVERRIDE: ...`).
+  - Built-in profiles (`fixtures/joystick_profiles.json` — Xbox, DualSense, Minimal Spot) where **only Override is premapped**; all other buttons and newly added/learned rows default to **`— None —`**.
+  - Click any DMX slider label to extract its parameter/value into Joystick Mapping, with **Value / Slider** mode and timed **Trigger / Hold** fade durations (`0.00`–`30.00 s`).
 - **Chase Library & Effects**: Persistent `ChasePreset` library, step builder, crossfade, live preview, and quick `+ Chase Step`.
 - **Groups, Control Cues & OSC/MIDI**: Timeline & Playlist Group cues, `Start`/`Load`/`Stop`/`Goto`/`Wait`/`Memo`/`OSC` cues, and 21 bundled console/VJ OSC profiles (`core/osc_profiles.json`).
 - **Cards Inspector Tab**: Up to **8×6** responsive grid, right-click **`Add to Card` / `Add Selected to Card(s)`** with auto-numbering (`C1`, `C2`, …), **`Clear All`**, and undo/redo.
 - **Local-Network Web Remote (default port `7774`)**:
-  - GO/Pause/Stop controls, live cue timers, row coloring, collapsible Groups, **Cards** panel, `<meta name="color-scheme" content="dark">`, and **drag-to-reorder panels (`⋮⋮` handles) persisted via `QSettings`**.
-- **Combined Exit Dialog**: Unsaved changes + optional **Zero out all lights** with **Keep Pan/Tilt positions** toggle.
+  - Collapsible/draggable **Transport** (GO/Pause/Stop), **Cue List** (live cue timers, row coloring, collapsible Groups), **Cards**, and **Followspot / Joystick** (touch XY pad, HTML5 Gamepad API, Override, Hot Strobe, Fine/Fast/Park, Dimmer, Zoom, Color & Gobo chips) panels with `<meta name="color-scheme" content="dark">` and **drag-to-reorder panels (`⋮⋮` handles) persisted via `QSettings`**.
+- **Show Safety & Defaults**: Fixed-width Art-Net packet & Spacebar status indicators (`TEXT INPUT` with Esc tooltip), `Save | Cancel` Show Settings dialog with wired Light fade/duration and `chase` follow defaults, and combined **Exit QCue** dialog (unsaved changes + optional **Zero out all lights** with **Keep Pan/Tilt positions** toggle).
 
 ## What Was Removed (Ultra-Lightweight)
 
@@ -42,6 +48,6 @@ Double-click **`Start QCue Windows.bat`** (runs `scripts\setup_win.bat` on first
 
 ## Building Standalone `QCue LX.exe`
 
-Double-click **`Build QCue Windows.bat`** (or run `scripts\build_win_app.bat`). Place your custom icon at **`QCue LX icon.ico`** in the repo root to embed it automatically.
+Double-click **`Build QCue Windows.bat`** (or run `scripts\build_win_app.bat`). Embeds **`QCue LX icon.ico`**, `fixtures/` (including `joystick_profiles.json`), `core/osc_profiles.json`, and `pygame-ce` (SDL2) into a single-file `--onefile` executable:
 
-Output: `dist\QCue LX\QCue LX.exe` (no FFmpeg or media libraries required).
+Output: `dist\QCue LX.exe` (no FFmpeg or audio/video libraries required).
