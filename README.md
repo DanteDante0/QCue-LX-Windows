@@ -4,6 +4,14 @@
 
 It keeps the exact same `.cueshow` v1.0 project format so shows move seamlessly between **QCue LX** and full **QCue**—incompatible cue types (audio, video, image, text, fade, devamp) are simply omitted on load.
 
+## Screenshots
+
+### Desktop App
+![QCue LX Desktop App](screenshots/qcue-lx-desktop.jpg)
+
+### Web Remote (Draggable Cards & Cue List)
+![QCue LX Web Remote](screenshots/qcue-lx-web-remote.png)
+
 ## What's Included
 
 - **Lighting & Art-Net DMX (40 Hz)**:
