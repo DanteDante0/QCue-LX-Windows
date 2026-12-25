@@ -1010,7 +1010,7 @@ class ShowSettingsDialog(QDialog):
         def_l.addRow("Fallback Follow Mode:", self.def_follow)
 
         self.follow_by_type_combos: dict[str, QComboBox] = {}
-        for ctype in ("audio", "video", "image", "text", "light", "group", "fade", "start", "stop", "load", "goto", "devamp", "wait", "osc", "memo"):
+        for ctype in ("audio", "video", "image", "text", "light", "chase", "group", "fade", "start", "stop", "load", "goto", "devamp", "wait", "osc", "memo"):
             cb = QComboBox()
             cb.addItems(["none", "auto_continue", "auto_follow"])
             cb.setCurrentText(show.settings.default_follow_by_type.get(ctype, show.settings.default_follow_mode))
@@ -1020,15 +1020,10 @@ class ShowSettingsDialog(QDialog):
         tabs.addTab(def_scroll, "Per-Cue Defaults")
 
         root_l.addWidget(tabs, 1)
-        btns = QDialogButtonBox(QDialogButtonBox.Apply | QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        btns.button(QDialogButtonBox.Apply).clicked.connect(self._on_apply_clicked)
-        btns.accepted.connect(self._on_ok_clicked)
+        btns = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        btns.button(QDialogButtonBox.Save).clicked.connect(self._on_ok_clicked)
         btns.rejected.connect(self.close)
         root_l.addWidget(btns)
-
-    def _on_apply_clicked(self) -> None:
-        self.apply()
-        self.settings_applied.emit()
 
     def _on_ok_clicked(self) -> None:
         self.apply()
@@ -1272,6 +1267,7 @@ class ShowCueMainWindow(QMainWindow):
         self.artnet_led.setToolTip("Cumulative 40Hz Art-Net DMX packets transmitted")
         self.artnet_led.setStyleSheet("color: #50C878; font-weight: 700;")
         self.spacebar_led = QLabel("SPACEBAR ARMED")
+        self.spacebar_led.setToolTip("Press Esc to exit text input and re-arm Spacebar")
         self.spacebar_led.setStyleSheet(
             "background-color: #1E5631; color: #E6ECE8; padding: 3px 8px; border-radius: 3px; font-weight: 700;"
         )
@@ -1281,10 +1277,16 @@ class ShowCueMainWindow(QMainWindow):
         self.toggle_inspector_btn.setToolTip("Quick hide/show bottom inspector panel")
         self.toggle_inspector_btn.toggled.connect(self._toggle_inspector_panel)
         bar_h = self.toggle_inspector_btn.sizeHint().height()
+        armed_w = self.spacebar_led.sizeHint().width()
+        self.spacebar_led.setText("TEXT INPUT")
+        text_w = self.spacebar_led.sizeHint().width()
+        self.spacebar_led.setText("SPACEBAR ARMED")
+        self.spacebar_led.setFixedWidth(max(armed_w, text_w))
         self.spacebar_led.setFixedHeight(bar_h)
         self.spacebar_led.setAlignment(Qt.AlignCenter)
         self.artnet_led.setFixedHeight(bar_h)
-        self.artnet_led.setAlignment(Qt.AlignCenter)
+        self.artnet_led.setFixedWidth(170)
+        self.artnet_led.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
         tb_row1.setAlignment(Qt.AlignBottom)
         for w in (
@@ -3117,7 +3119,7 @@ class ShowCueMainWindow(QMainWindow):
                 "background-color: #1E5631; color: #E6ECE8; padding: 3px 8px; border-radius: 3px; font-weight: 700;"
             )
         else:
-            self.spacebar_led.setText("TEXT INPUT (Esc=Stop)")
+            self.spacebar_led.setText("TEXT INPUT")
             self.spacebar_led.setStyleSheet(
                 "background-color: #6B4C11; color: #E6ECE8; padding: 3px 8px; border-radius: 3px; font-weight: 700;"
             )
@@ -3920,6 +3922,7 @@ class ShowCueMainWindow(QMainWindow):
             cue.fade_out_ms = st.default_audio_fade_out_ms
         elif isinstance(cue, LightCue):
             cue.fade_time_ms = st.default_light_fade_ms
+            cue.duration_ms = st.default_light_fade_ms
         if cue_type in ("start", "fade", "devamp", "load", "stop", "goto") and sel is not None:
             cue.target_cue_id = sel.id
         insert_idx = len(self.engine.show.cues)
@@ -4221,18 +4224,19 @@ class ShowCueMainWindow(QMainWindow):
         num = self.engine.show.next_cue_number()
         u = self.engine.show.unique_cue_name
         cue_name = u(custom_name) if custom_name.strip() else u(f"Light Cue {num or 'New'}")
+        st = self.engine.show.settings
+        eff_fade = int(fade_ms) if int(fade_ms) > 0 else int(st.default_light_fade_ms)
         cue = LightCue(
             number=num,
             name=cue_name,
-            fade_time_ms=int(fade_ms),
+            fade_time_ms=eff_fade,
             fade_curve=str(fade_curve or "linear"),
-            duration_ms=int(fade_ms),
+            duration_ms=eff_fade,
             fixture_states=copy.deepcopy(fixture_states),
         )
         matched_color = getattr(self.light_inspector, "last_recorded_row_color", None)
         if matched_color:
             cue.row_color = matched_color
-        st = self.engine.show.settings
         cue.follow_mode = st.default_follow_by_type.get("light", st.default_follow_mode)
         sel = self._selected_cue()
         insert_pos = len(self.engine.show.cues)
