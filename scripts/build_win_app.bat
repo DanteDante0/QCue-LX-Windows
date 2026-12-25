@@ -22,15 +22,17 @@ if exist "QCue LX icon.ico" (
     set ICON_ARG=--icon "QCue LX icon.ico"
 )
 
-echo === Building ultra-lightweight standalone QCue LX.exe for Windows ===
+echo === Building ultra-lightweight single-file QCue LX.exe for Windows ===
 pyinstaller ^
     --noconfirm ^
     --clean ^
+    --onefile ^
     --windowed ^
     --name "QCue LX" ^
     %ICON_ARG% ^
     --add-data "fixtures;fixtures" ^
     --add-data "core/osc_profiles.json;core" ^
+    --add-data "QCue LX icon.ico;." ^
     --hidden-import ui.main_window ^
     --hidden-import ui.theme ^
     --hidden-import pythonosc ^
@@ -54,5 +56,5 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo === Built dist\QCue LX\QCue LX.exe ===
+echo === Built dist\QCue LX.exe ===
 endlocal
