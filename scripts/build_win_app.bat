@@ -20,8 +20,6 @@ if errorlevel 1 (
 set "ICON_ARG="
 if exist "QCue LX icon.ico" (
     set ICON_ARG=--icon "QCue LX icon.ico"
-) else if exist "QCue pixel tears icon.ico" (
-    set ICON_ARG=--icon "QCue pixel tears icon.ico"
 )
 
 echo === Building ultra-lightweight standalone QCue LX.exe for Windows ===

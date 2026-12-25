@@ -49,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication(sys.argv if argv is None else [sys.argv[0], *argv])
     app.setApplicationName("QCue LX")
     app.setApplicationVersion(read_version())
+    from PySide6.QtGui import QIcon
+    _icon_path = Path(__file__).resolve().parent / "QCue LX icon.ico"
+    if _icon_path.exists():
+        app.setWindowIcon(QIcon(str(_icon_path)))
     from ui.theme import BOOTH_QSS
     app.setStyleSheet(BOOTH_QSS)
     install_excepthook()

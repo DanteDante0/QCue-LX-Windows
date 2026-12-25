@@ -1386,8 +1386,8 @@ class ShowCueMainWindow(QMainWindow):
         self.fade_inspector = self._build_fade_tab()
         self.osc_inspector = self._build_osc_tab()
 
-        self.inspector_tabs.addTab(self.basics_tab, "Basics")
         self.inspector_tabs.addTab(self.light_inspector, "Lighting")
+        self.inspector_tabs.addTab(self.basics_tab, "Basics")
         self.inspector_tabs.addTab(self.group_inspector, "Groups")
         self.inspector_tabs.addTab(self.osc_inspector, "OSC")
         self.inspector_tabs.addTab(self.cards_inspector, "Cards")
