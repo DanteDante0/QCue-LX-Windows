@@ -116,14 +116,50 @@ class AudioEngine:
     def configure(self, *_a, **_kw) -> None:
         return
 
+    def set_stage_muted(self, *_a, **_kw) -> None:
+        return
+
+    def load_cue(self, *_a, **_kw) -> bool:
+        return False
+
+    def unload_cue(self, *_a, **_kw) -> None:
+        return
+
+    def start_cue(self, *_a, **_kw) -> bool:
+        return False
+
+    def pause_cue(self, *_a, **_kw) -> None:
+        return
+
+    def resume_cue(self, *_a, **_kw) -> None:
+        return
+
+    def stop_cue(self, *_a, **_kw) -> None:
+        return
+
+    def seek_ms(self, *_a, **_kw) -> None:
+        return
+
+    def start_fade(self, *_a, **_kw) -> None:
+        return
+
+    def arm_devamp(self, *_a, **_kw) -> bool:
+        return False
+
+    def panic_fade(self, *_a, **_kw) -> None:
+        return
+
+    def cancel_panic(self, *_a, **_kw) -> int:
+        return 0
+
     def hard_stop_all(self) -> None:
         return
 
     def query_position_ms(self, *_a, **_kw) -> float:
         return 0.0
 
-    def set_stage_muted(self, *_a, **_kw) -> None:
-        return
+    def tick_50hz(self, *_a, **_kw) -> list[str]:
+        return []
 
 
 class VideoStageManager:
@@ -144,7 +180,31 @@ class VideoStageManager:
     def set_stage_blackout(self, *_a, **_kw) -> None:
         return
 
+    def pause_cue(self, *_a, **_kw) -> None:
+        return
+
+    def resume_cue(self, *_a, **_kw) -> None:
+        return
+
+    def stop_cue(self, *_a, **_kw) -> None:
+        return
+
+    def seek_ms(self, *_a, **_kw) -> None:
+        return
+
+    def start_fade(self, *_a, **_kw) -> None:
+        return
+
+    def panic_fade(self, *_a, **_kw) -> None:
+        return
+
+    def cancel_panic(self, *_a, **_kw) -> int:
+        return 0
+
     def hard_blackout(self) -> None:
+        return
+
+    def tick(self, *_a, **_kw) -> None:
         return
 
     def snapshot_layers(self, *_a, **_kw) -> list:
