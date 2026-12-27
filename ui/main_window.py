@@ -1430,6 +1430,16 @@ class ShowCueMainWindow(QMainWindow):
         settings_act.triggered.connect(self._open_settings_dialog)
         file_menu.addActions([mgr_act, open_act, save_act, save_as_act, bundle_act, settings_act])
 
+        help_menu = self.menuBar().addMenu("&Help")
+        guide_act = QAction("User Guide...", self)
+        guide_act.setShortcut(QKeySequence.HelpContents)
+        guide_act.triggered.connect(self._open_help_dialog)
+        about_act = QAction("About QCue LX...", self)
+        about_act.triggered.connect(self._open_about_dialog)
+        help_menu.addAction(guide_act)
+        help_menu.addSeparator()
+        help_menu.addAction(about_act)
+
         # Wire toolbar actions
         self.go_btn.clicked.connect(self._trigger_go)
         self.panic_btn.clicked.connect(self.engine.panic)
@@ -4057,6 +4067,27 @@ class ShowCueMainWindow(QMainWindow):
         self._settings_dlg.show()
         self._settings_dlg.raise_()
         self._settings_dlg.activateWindow()
+
+    def _open_help_dialog(self) -> None:
+        if getattr(self, "_help_dlg", None) is None:
+            from ui.help_dialog import HelpDialog
+
+            self._help_dlg = HelpDialog(self)
+        self._help_dlg.show()
+        self._help_dlg.raise_()
+        self._help_dlg.activateWindow()
+        self._help_dlg.focus_search()
+
+    def _open_about_dialog(self) -> None:
+        QMessageBox.about(
+            self,
+            "About QCue LX for Windows",
+            "<b>QCue LX for Windows</b> (v0.1.5)<br><br>"
+            "Ultra-lightweight, lighting-only show control with 40 Hz Art-Net DMX, Chases, "
+            "Followspot / Joystick control, Groups, Cards, OSC/MIDI, and LAN Web Remote.<br><br>"
+            "License: GNU General Public License v3.0 (GPL-3.0-or-later)<br>"
+            "<a href='https://github.com/DanteDante0/QCue-LX-Windows'>github.com/DanteDante0/QCue-LX-Windows</a>",
+        )
 
     def _schedule_preflight(self) -> None:
         if hasattr(self, "_preflight_timer") and not self._preflight_timer.isActive():
