@@ -20,6 +20,12 @@ It keeps the exact same `.cueshow` v1.0 project format so shows move seamlessly 
   - HSV color wheel with **21-slot persistent favorite colors**, dimmer/RGBWAUV/extra sliders, and **2D Stage Pad** with editable 16-bit Pan/Tilt spinboxes, persistent **`Home`** button, and **`Invert H` / `Invert V`** toggles.
   - **`Update Cue`** | **`+ Chase Step`** / **`● Record Cue`** controls with clean stale-override clearing on cue triggers, plus the wrapped **`Match Color`** toggle next to **`● Record Cue`** (ON by default — mirrors the color wheel onto recorded Light Cues' cuelist row color, and Cards inherit their linked cue's `row_color`).
   - Searchable fixture profile picker with **`── Recently Used ──`** sorting and **`Save as New Profile`** inside the Profile Editor.
+  - **Patching Safety & Dynamic Profile Labels**: Fixture labels dynamically suffix `<name> (<count>ch)` from actual channel count (stripping duplicates), batch patching (`×1`–`×99`) prompts for a DMX address offset (default `10`), and inline Universe/DMX edits block overlaps per universe and `512`-channel overflow.
+- **Special LX Overlay Cues (`ui/specials_inspector.py`)**:
+  - Dedicated centered **Specials** inspector tab (one-third app width card) with **`Name`**, **`Duration (ms)`**, **`Hotkey`** (inline edit), and **`State`** (`● ON` / `OFF`) columns.
+  - Right-click selected fixtures or groups in **Lighting** to **Create Special LX…** or **Add to Special LX ▸** (updates live if active).
+  - Independent latching overlays that persist across normal Light Cues, ignore **GO (`Space`)**, **Stop (`Esc`)**, **Panic**, **Blackout (`Ctrl+B`)**, and **Grand Master**, and resolve overlaps with **LTP (last-triggered wins)** and smooth fade-in/fade-out.
+  - Appears in **Active / Running Cues** (`★ <name> [SPL]`) with a `×` button to toggle OFF as a manual override; triggerable via **Cards** (desktop + Web Remote with lit `★ ON` state), **hotkeys**, **MIDI**, and **OSC** (`/special/<name_or_index>[/toggle|on|off]`).
 - **Followspot / Joystick Control (`core/joystick_engine.py`, `ui/joystick_panel.py`)**:
   - Multi-controller USB/Bluetooth gamepad support via `pygame-ce` (SDL2) with 40 Hz eased kinematics, relative/absolute XY control, deadzone/curve/smoothing, Fine (`0.25x`) & Boost (`2x`) speed modifiers, Park, Home, and momentary/toggle **Hot Strobe** with automatic restore.
   - Per-cue **`Joystick`** arm toggle (plus delayed disarm on off-cue fades) vs. sticky **Manual Override** lock, with live status pill in the status bar (`● Spot Armed (Cue)` / `● OVERRIDE: ...`).
@@ -30,7 +36,7 @@ It keeps the exact same `.cueshow` v1.0 project format so shows move seamlessly 
 - **Cards Inspector Tab**: Up to **8×6** responsive grid, right-click **`Add to Card` / `Add Selected to Card(s)`** with auto-numbering (`C1`, `C2`, …), **`Clear All`**, and undo/redo.
 - **Local-Network Web Remote (default port `7774`)**:
   - Collapsible/draggable **Transport** (GO/Pause/Stop), **Cue List** (live cue timers, row coloring, collapsible Groups), **Cards**, and **Followspot / Joystick** (touch XY pad, HTML5 Gamepad API, Override, Hot Strobe, Fine/Fast/Park, Dimmer, Zoom, Color & Gobo chips) panels with `<meta name="color-scheme" content="dark">` and **drag-to-reorder panels (`⋮⋮` handles) persisted via `QSettings`**.
-- **Show Safety & Defaults**: Fixed-width Art-Net packet & Spacebar status indicators (`TEXT INPUT` with Esc tooltip), `Save | Cancel` Show Settings dialog with wired Light fade/duration and `chase` follow defaults, and combined **Exit QCue** dialog (unsaved changes + optional **Zero out all lights** with **Keep Pan/Tilt positions** toggle).
+- **Show Safety & Defaults**: Fixed-width Art-Net packet & Spacebar status indicators (`TEXT INPUT` with Esc tooltip), `Save | Cancel` Show Settings dialog with wired Light fade/duration and `chase` follow defaults, configurable **Double-Esc Lights** behavior (**Ignore Lights** default / **Blackout Lights**), and combined **Exit QCue** dialog (unsaved changes + optional **Zero out all lights** with **Keep Pan/Tilt positions** toggle).
 
 ## What Was Removed (Ultra-Lightweight)
 
