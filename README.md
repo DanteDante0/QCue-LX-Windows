@@ -51,3 +51,7 @@ Double-click **`Start QCue Windows.bat`** (runs `scripts\setup_win.bat` on first
 Double-click **`Build QCue Windows.bat`** (or run `scripts\build_win_app.bat`). Embeds **`QCue LX icon.ico`**, `fixtures/` (including `joystick_profiles.json`), `core/osc_profiles.json`, and `pygame-ce` (SDL2) into a single-file `--onefile` executable:
 
 Output: `dist\QCue LX.exe` (no FFmpeg or audio/video libraries required).
+
+## License
+
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0-or-later)**. See [LICENSE](LICENSE) or <https://www.gnu.org/licenses/gpl-3.0.html> for the full license text.
