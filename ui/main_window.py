@@ -4230,7 +4230,7 @@ class ShowCueMainWindow(QMainWindow):
         QMessageBox.about(
             self,
             "About QCue LX for Windows",
-            "<b>QCue LX for Windows</b> (v0.1.9)<br><br>"
+            "<b>QCue LX for Windows</b> (v0.1.10)<br><br>"
             "Ultra-lightweight, lighting-only show control with 40 Hz Art-Net DMX, Chases, "
             "Followspot / Joystick control, Groups, Cards, OSC/MIDI, and LAN Web Remote.<br><br>"
             "License: GNU General Public License v3.0 (GPL-3.0-or-later)<br>"
