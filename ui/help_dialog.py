@@ -285,7 +285,7 @@ HELP_TOPICS: list[dict[str, Any]] = [
 <h1>Web Remote (Default Port 7774)</h1>
 <p>Open the clickable URL in the bottom-right status bar on any device on the same LAN (click to copy, or change the port directly in the status bar spinbox).</p>
 <ul>
-  <li><b>4 Collapsible &amp; Draggable Panels</b> — <b>Transport</b> (GO/Pause/Stop), <b>Cue List</b>, <b>Cards</b>, and <b>Followspot / Joystick</b>.</li>
+  <li><b>5 Collapsible &amp; Draggable Panels</b> — <b>Transport</b> (GO/Pause/Stop), <b>Selected Cue</b> (performer-friendly large view of the currently selected/standby cue with <code>Q#</code> &amp; name on the same row, smaller type badge, notes, row-color accent, and <b>⛶ Full Screen</b> takeover), <b>Cue List</b>, <b>Cards</b>, and <b>Followspot / Joystick</b>.</li>
   <li><b>Layout Persistence</b> — Click the header bar to collapse/expand any panel, or drag the <b><code>⋮⋮</code></b> handle on the left to reorder. Order and expanded state persist across restarts via <code>QSettings("QCue", "QCueLX")</code>.</li>
   <li><b>Followspot / Joystick Panel</b> — Touch XY pad (Relative/Absolute), two-way synced <b>Inv H / Inv V</b> toggles, browser-supported controller via <b>HTML5 Gamepad API</b>, Override lock, Hold Strobe, Fine/Fast/Park, Dimmer (fast-polled during fades), Zoom, Color &amp; Gobo chips, and a <b>2×4 custom button card</b> right next to the joystick (auto-resizes inside that space when more buttons are added, shows chosen colors, and highlights with a green border when active/toggled on).</li>
   <li><b>Remote Security &amp; Access Log (Remote Tab)</b> — Optional PIN-protected login (<code>HttpOnly; SameSite=Strict</code> session cookies, constant-time PIN check, same-origin CSRF guard), per-user PIN Manager, and a live 500-entry Access Log showing who triggered cues/commands and when.</li>
@@ -304,7 +304,7 @@ HELP_TOPICS: list[dict[str, Any]] = [
   <li><b>Network &amp; Art-Net</b> — Art-Net interface IP, subnet mask, Universe 0 target IP, and Web Remote port (default <code>7774</code>).</li>
   <li><b>Default Light Fade</b> — Sets <b>both</b> <code>fade_time_ms</code> and <code>duration_ms</code> on newly added and recorded Light Cues.</li>
   <li><b>Per-Type Follow Mode</b> — Set default follow behavior independently for every cue type, including <code>chase</code>.</li>
-  <li><b>Presentation Clicker Hotkeys</b> — Configure optional global <b>GO Hotkey</b> and <b>STOP Hotkey</b> bindings (e.g. Page Down / Page Up) for wireless clickers.</li>
+  <li><b>Presentation Clicker &amp; Navigation Hotkeys</b> — Configure optional global <b>GO Hotkey</b>, <b>STOP Hotkey</b>, <b>Previous Cue Key (Up)</b>, and <b>Next Cue Key (Down)</b> bindings for wireless clickers or foot pedals.</li>
 </ul>
 """,
     },
