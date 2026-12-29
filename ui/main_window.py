@@ -89,6 +89,7 @@ from ui.cards_inspector import CardsInspectorWidget
 from ui.group_inspector import GroupInspectorWidget
 from ui.light_inspector import LightInspectorWidget
 from ui.specials_inspector import SpecialsInspectorWidget
+from ui.remote_access_inspector import RemoteAccessInspectorWidget
 from ui.slider_utils import make_toggle_button
 
 
@@ -754,7 +755,7 @@ class CueSnapshotCommand(QUndoCommand):
         try:
             self.win.cue_model.refresh_all()
             row = self.win.cue_model.row_for_cue(self.cue_id)
-            if row is not None:
+            if row >= 0:
                 self.win.cue_table.selectRow(row)
             self.win._sync_inspector_to_cue(restored)
         finally:
@@ -959,6 +960,14 @@ class ShowSettingsDialog(QDialog):
         )
         cur_dbl_esc = bool(getattr(show.settings, "double_esc_blackout_lights", False))
         self.double_esc_lights_combo.setCurrentIndex(1 if cur_dbl_esc else 0)
+        self.go_hk_edit = HotkeyEdit()
+        self.go_hk_edit.setText(str(getattr(show.settings, "go_hotkey", "") or ""))
+        self.go_hk_edit.setPlaceholderText("Optional (e.g. Right, PgDown)")
+        self.go_hk_edit.setToolTip("Additional key/combo that triggers GO (handy for presentation clickers).")
+        self.stop_hk_edit = HotkeyEdit()
+        self.stop_hk_edit.setText(str(getattr(show.settings, "stop_hotkey", "") or ""))
+        self.stop_hk_edit.setPlaceholderText("Optional (e.g. Left, PgUp)")
+        self.stop_hk_edit.setToolTip("Additional key/combo that triggers STOP / Panic.")
         self.debounce_spin = QSpinBox()
         self.debounce_spin.setRange(0, 9999)
         self.debounce_spin.setSuffix(" ms")
@@ -973,6 +982,8 @@ class ShowSettingsDialog(QDialog):
         layout.addRow("Audition Video Out:", self.audition_video_combo)
         layout.addRow("Stop Fade Duration:", self.panic_spin)
         layout.addRow("Double-Esc Lights:", self.double_esc_lights_combo)
+        layout.addRow("Extra GO Key (Clicker):", self.go_hk_edit)
+        layout.addRow("Extra STOP Key (Clicker):", self.stop_hk_edit)
         layout.addRow("Trigger GO Safety (Debounce):", self.debounce_spin)
         layout.addRow("Cue Numbering:", self.auto_number_chk)
         tabs.addTab(gen_w, "General & Buses")
@@ -1059,6 +1070,8 @@ class ShowSettingsDialog(QDialog):
         self._show.settings.audition_video_display = int(vid_data) if vid_data is not None else -1
         self._show.settings.panic_fade_ms = self.panic_spin.value()
         self._show.settings.double_esc_blackout_lights = bool(self.double_esc_lights_combo.currentData())
+        self._show.settings.go_hotkey = self.go_hk_edit.text().strip()
+        self._show.settings.stop_hotkey = self.stop_hk_edit.text().strip()
         self._show.settings.go_debounce_ms = self.debounce_spin.value()
         self._show.settings.default_fade_ms = self.def_fade_ms.value()
         self._show.settings.default_fade_curve = self.def_fade_curve.currentText()
@@ -1146,7 +1159,8 @@ class ShowCueMainWindow(QMainWindow):
         self._safe_mode = safe_mode
         self._editor_active = False
 
-        show = load_show(self._show_path) if (self._show_path and self._show_path.exists()) else create_default_show()
+        self._loaded_from_full_qcue: bool = False
+        show = self._load_show_detecting_skipped(self._show_path) if (self._show_path and self._show_path.exists()) else create_default_show()
         project_root = self._show_path.parent if self._show_path else None
 
         self.artnet = ArtNetEngine(enable_socket=not safe_mode)
@@ -1393,6 +1407,7 @@ class ShowCueMainWindow(QMainWindow):
             "Groups": ("#374a2c", "#76a35b"),    # Muted sage
             "OSC": ("#54332a", "#bf715c"),       # Muted terracotta
             "Cards": ("#4d3145", "#b06c9b"),     # Muted dusty rose
+            "Remote": ("#27404f", "#5ca8d6"),    # Muted steel blue
         }
         self.inspector_tabs.setTabBar(_ColoredTabBar(tab_colors, self.inspector_tabs))
         self.inspector_tabs.setElideMode(Qt.ElideNone)
@@ -1416,6 +1431,9 @@ class ShowCueMainWindow(QMainWindow):
             is_special_active=self.engine.is_special_lx_active,
             parent=self,
         )
+        self.remote_access_inspector = RemoteAccessInspectorWidget(
+            web_remote=getattr(self, "web_remote", None), parent=self
+        )
         self.fade_inspector = self._build_fade_tab()
         self.osc_inspector = self._build_osc_tab()
 
@@ -1425,6 +1443,7 @@ class ShowCueMainWindow(QMainWindow):
         self.inspector_tabs.addTab(self.group_inspector, "Groups")
         self.inspector_tabs.addTab(self.osc_inspector, "OSC")
         self.inspector_tabs.addTab(self.cards_inspector, "Cards")
+        self.inspector_tabs.addTab(self.remote_access_inspector, "Remote")
 
         insp_layout.addWidget(self.inspector_tabs)
 
@@ -2533,6 +2552,11 @@ class ShowCueMainWindow(QMainWindow):
         QShortcut(QKeySequence("Alt+Down"), self.cue_table, activated=lambda: self._nudge_selected_row(1))
 
     def _bind_show_to_ui(self) -> None:
+        if getattr(self, "_settings_dlg", None) is not None:
+            self._settings_dlg.close()
+            self._settings_dlg = None
+        if hasattr(self, "undo_stack"):
+            self.undo_stack.clear()
         root = self._show_path.parent if self._show_path else None
         self.cue_model.refresh_all()
         if hasattr(self, "joystick"):
@@ -2544,6 +2568,9 @@ class ShowCueMainWindow(QMainWindow):
         self.specials_inspector.bind_show(self.engine.show)
         self.group_inspector.bind_show(self.engine.show)
         self.cards_inspector.bind_show(self.engine.show)
+        if hasattr(self, "remote_access_inspector"):
+            self.remote_access_inspector.set_web_remote(getattr(self, "web_remote", None))
+            self.remote_access_inspector.bind_show(self.engine.show)
         wr_port = int(getattr(self.engine.show.settings, "web_remote_port", 7774) or 7774)
         if hasattr(self, "web_remote_port_spin") and self.web_remote_port_spin.value() != wr_port:
             self.web_remote_port_spin.blockSignals(True)
@@ -3106,7 +3133,7 @@ class ShowCueMainWindow(QMainWindow):
                 return True
         if event.type() == QEvent.KeyPress and event.key() in (Qt.Key_Return, Qt.Key_Enter):
             fw = QApplication.focusWidget()
-            if fw is not None and self.isAncestorOf(fw):
+            if fw is not None and fw.window() is self and self.isAncestorOf(fw):
                 spin = fw.parent() if isinstance(fw.parent(), (QSpinBox, QDoubleSpinBox)) else (
                     fw if isinstance(fw, (QSpinBox, QDoubleSpinBox)) else None
                 )
@@ -3117,16 +3144,10 @@ class ShowCueMainWindow(QMainWindow):
                     return True
                 if isinstance(fw, QLineEdit):
                     fw.returnPressed.emit()
-                    fw.editingFinished.emit()
                     fw.clearFocus()
                     self.cue_table.setFocus(Qt.OtherFocusReason)
                     return True
         if event.type() == QEvent.KeyPress and self._is_spacebar_armed():
-            if event.key() == Qt.Key_P and not (
-                event.modifiers() & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier)
-            ):
-                self._pause_selected()
-                return True
             if event.key() not in (Qt.Key_Control, Qt.Key_Shift, Qt.Key_Alt, Qt.Key_Meta, Qt.Key_unknown):
                 mods = event.modifiers()
                 combo_parts: list[str] = []
@@ -3150,6 +3171,14 @@ class ShowCueMainWindow(QMainWindow):
                         m = sorted((p for p in parts if p in mod_order), key=lambda p: mod_order[p])
                         k = [p for p in parts if p not in mod_order]
                         return "+".join(m + k)
+                    go_hk = str(getattr(self.engine.show.settings, "go_hotkey", "") or "").strip()
+                    stop_hk = str(getattr(self.engine.show.settings, "stop_hotkey", "") or "").strip()
+                    if go_hk and _norm_hk(go_hk) == pressed_norm:
+                        self._trigger_go()
+                        return True
+                    if stop_hk and _norm_hk(stop_hk) == pressed_norm:
+                        self._trigger_panic()
+                        return True
                     matched = [
                         cue
                         for cue in self.engine.show.cues
@@ -3432,6 +3461,10 @@ class ShowCueMainWindow(QMainWindow):
         self.light_inspector.set_locked(locked)
         if hasattr(self, "specials_inspector"):
             self.specials_inspector.set_locked(locked)
+        if hasattr(self, "cards_inspector"):
+            self.cards_inspector.set_locked(locked)
+        if hasattr(self, "remote_access_inspector"):
+            self.remote_access_inspector.set_locked(locked)
         self.add_cue_btn.setEnabled(not locked)
         self.group_sel_btn.setEnabled(not locked)
 
@@ -4230,7 +4263,7 @@ class ShowCueMainWindow(QMainWindow):
         QMessageBox.about(
             self,
             "About QCue LX for Windows",
-            "<b>QCue LX for Windows</b> (v0.1.10)<br><br>"
+            "<b>QCue LX for Windows</b> (v0.1.11)<br><br>"
             "Ultra-lightweight, lighting-only show control with 40 Hz Art-Net DMX, Chases, "
             "Followspot / Joystick control, Groups, Cards, OSC/MIDI, and LAN Web Remote.<br><br>"
             "License: GNU General Public License v3.0 (GPL-3.0-or-later)<br>"
@@ -4771,16 +4804,39 @@ class ShowCueMainWindow(QMainWindow):
         else:
             self.setWindowTitle("QCue LX — Live Lighting Control")
 
+    def _load_show_detecting_skipped(self, path: Path) -> Show:
+        """Load a .cueshow file and flag if incompatible full-QCue cue types were omitted."""
+        from core.show_model import LX_COMPATIBLE_CUE_TYPES
+        skipped = False
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            raw_cues = raw.get("cues") or []
+            skipped = any(
+                str(c.get("type", "memo")).lower() not in LX_COMPATIBLE_CUE_TYPES
+                for c in raw_cues
+                if isinstance(c, dict)
+            )
+        except Exception:
+            skipped = False
+        self._loaded_from_full_qcue = skipped
+        return load_show(path)
+
     def _open_saved_shows_manager(self) -> None:
         dlg = SavedShowsDialog(self)
         if dlg.exec() == QDialog.Accepted:
             if dlg.selected_path is not None and dlg.selected_path.exists():
                 self._show_path = dlg.selected_path
                 _remember_recent_show(self._show_path)
-                self.engine.set_show(load_show(self._show_path), project_root=self._show_path.parent)
+                self.engine.set_show(self._load_show_detecting_skipped(self._show_path), project_root=self._show_path.parent)
                 self._bind_show_to_ui()
+                if self._loaded_from_full_qcue:
+                    self.statusBar().showMessage(
+                        "Opened full QCue show — incompatible cues omitted. Saving will prompt for an _LX copy.",
+                        7000,
+                    )
             elif dlg.create_new:
                 self._show_path = None
+                self._loaded_from_full_qcue = False
                 self.engine.set_show(create_default_show(), project_root=None)
                 self._bind_show_to_ui()
 
@@ -4788,6 +4844,29 @@ class ShowCueMainWindow(QMainWindow):
         if self._show_path is None:
             self._save_show_as_dialog()
             return
+        if getattr(self, "_loaded_from_full_qcue", False):
+            stem = self._show_path.stem
+            suggested_name = stem if stem.endswith("_LX") else f"{stem}_LX"
+            suggested_path = self._show_path.with_name(f"{suggested_name}.cueshow")
+            reply = QMessageBox.question(
+                self,
+                "Save as QCue LX Copy",
+                "This show originally contained non-lighting cues from full QCue that were omitted in QCue LX.\n\n"
+                f"To avoid overwriting the original file, save as:\n{suggested_path.name}?",
+                QMessageBox.Save | QMessageBox.Cancel,
+                QMessageBox.Save,
+            )
+            if reply != QMessageBox.Save:
+                return
+            path, _ = QFileDialog.getSaveFileName(
+                self, "Save QCue LX Copy", str(suggested_path), "ShowCue (*.cueshow)"
+            )
+            if not path:
+                return
+            if not path.endswith(".cueshow"):
+                path += ".cueshow"
+            self._show_path = Path(path)
+            self._loaded_from_full_qcue = False
         save_show(self.engine.show, self._show_path)
         _remember_recent_show(self._show_path)
         self._saved_snapshot = self._serialize_show_snapshot()
@@ -4795,11 +4874,17 @@ class ShowCueMainWindow(QMainWindow):
         self.statusBar().showMessage(f"Saved {self._show_path.name}", 3000)
 
     def _save_show_as_dialog(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Save ShowCue Project", "", "ShowCue (*.cueshow)")
+        default_path = ""
+        if self._show_path is not None and getattr(self, "_loaded_from_full_qcue", False):
+            stem = self._show_path.stem
+            suggested_name = stem if stem.endswith("_LX") else f"{stem}_LX"
+            default_path = str(self._show_path.with_name(f"{suggested_name}.cueshow"))
+        path, _ = QFileDialog.getSaveFileName(self, "Save ShowCue Project", default_path, "ShowCue (*.cueshow)")
         if path:
             if not path.endswith(".cueshow"):
                 path += ".cueshow"
             self._show_path = Path(path)
+            self._loaded_from_full_qcue = False
             self.save_current_show()
 
     def _open_show_dialog(self) -> None:
@@ -4807,8 +4892,13 @@ class ShowCueMainWindow(QMainWindow):
         if path:
             self._show_path = Path(path)
             _remember_recent_show(self._show_path)
-            self.engine.set_show(load_show(self._show_path), project_root=self._show_path.parent)
+            self.engine.set_show(self._load_show_detecting_skipped(self._show_path), project_root=self._show_path.parent)
             self._bind_show_to_ui()
+            if self._loaded_from_full_qcue:
+                self.statusBar().showMessage(
+                    "Opened full QCue show — incompatible cues omitted. Saving will prompt for an _LX copy.",
+                    7000,
+                )
 
     def _on_undo_index_changed(self, _idx: int) -> None:
         if self._restoring_undo:
